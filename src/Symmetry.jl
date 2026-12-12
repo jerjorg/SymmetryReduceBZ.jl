@@ -602,6 +602,10 @@ Calculate the irreducible Brillouin zone of a crystal structure in 2D or 3D.
 - `rtol::Real=sqrt(eps(float(maximum(real_latvecs))))` a relative tolerance for
     floating point comparisons.
 - `atol::Real=1e-9`: an absolute tolerance for floating point comparisons.
+- `time_reversal::Bool=false`: also use time-reversal symmetry, E(-k) = E(k),
+    by adding the inversion to the point group. Without magnetism this holds in
+    every crystal, so the IBZ is halved for crystals that lack inversion. Do not
+    use it for magnetic systems or for quantities that are odd in k.
 
 # Returns
 - `ibz`: the irreducible Brillouin zone as a polyhedron conforming to the Polyhedra.jl interface.
@@ -651,7 +655,8 @@ function calc_ibz(real_latvecs::AbstractMatrix{<:Real},
     atom_types::AbstractVector{<:Int},atom_pos::AbstractMatrix{<:Real},
     coordinates::String,makeprim::Bool=false,
     convention::String="ordinary", library::Library=CDDLib.Library();
-    rtol::Real=sqrt(eps(float(maximum(real_latvecs)))),atol::Real=1e-9)
+    rtol::Real=sqrt(eps(float(maximum(real_latvecs)))),atol::Real=1e-9,
+    time_reversal::Bool=false)
 
     prim_latvecs, prim_types, prim_pos = if makeprim
         make_primitive(real_latvecs,atom_types,atom_pos,coordinates; rtol, atol)
@@ -661,6 +666,10 @@ function calc_ibz(real_latvecs::AbstractMatrix{<:Real},
 
     pointgroup = remove_duplicates(calc_spacegroup(prim_latvecs,prim_types,
         prim_pos,"Cartesian"; rtol, atol)[2]; rtol, atol)
+    if time_reversal
+        pointgroup = remove_duplicates([pointgroup; [-op for op in pointgroup]];
+            rtol, atol)
+    end
     sizepg = size(pointgroup,1)
 
     bz=calc_bz(prim_latvecs,prim_types,prim_pos,"Cartesian",false,
