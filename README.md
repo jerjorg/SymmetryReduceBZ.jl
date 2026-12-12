@@ -79,6 +79,10 @@ The arguments for `calc_ibz` are as follows:
 - `library::Polyhedra.Library=CDDLib.Library()`: a polyhedron manipulation library
 - `rtol=sqrt(eps(float(maximum(real_latvecs))))`: (optional) a relative tolerance for floating-point comparisons.
 - `atol=1e-9`: (optional) an absolute tolerance for floating-point comparisons.	
+- `time_reversal=false`: (optional) also use time-reversal symmetry, E(-k) = E(k).
+	Without magnetism this holds in every crystal, so the IBZ is half as large for
+	crystals without inversion (zincblende, wurtzite, any polar or chiral crystal).
+	Leave it off for magnetic systems or quantities that are odd in k.
 	
 The vertices of the ibz are accessed with
 `SymmetryReduceBZ.Utilities.vertices(ibz)` as an iterator of vectors. Other

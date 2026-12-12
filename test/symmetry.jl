@@ -8,6 +8,7 @@ import SymmetryReduceBZ.Symmetry: calc_spacegroup, calc_pointgroup, calc_bz,
 import SymmetryReduceBZ.Utilities: unique_points, vertices
 import SymmetryReduceBZ.Lattices: genlat_FCC, get_recip_latvecs
 
+import Polyhedra
 import Polyhedra: points
 import CDDLib
 import LinearAlgebra: inv
@@ -315,6 +316,23 @@ libraries = [CDDLib.Library()]
                     @test all([any([isapprox(unfoldpts[i,:],bz_chull.points[j,:])
                         for i=1:size(unfoldpts,1)]) for j=1:size(bz_chull.points,1)])
                 end
+            end
+        end
+
+        # Time reversal halves the IBZ of a crystal without inversion
+        # (zincblende, point group -43m, 24 operations) and leaves a
+        # centrosymmetric one (diamond, the same cell with one atom type, m-3m)
+        # unchanged.
+        fcc=genlat_FCC(1.0)
+        zb_pos=fcc*Array([0 0 0; 0.25 0.25 0.25]')
+        for lib=libraries
+            bz=calc_bz(fcc,[0,1],zb_pos,"Cartesian",false,"ordinary",lib)
+            for (types,nops)=(([0,1],24),([0,0],48))
+                ibz=calc_ibz(fcc,types,zb_pos,"Cartesian",false,"ordinary",lib)
+                @test Polyhedra.volume(ibz) ≈ Polyhedra.volume(bz)/nops
+                ibz=calc_ibz(fcc,types,zb_pos,"Cartesian",false,"ordinary",lib;
+                    time_reversal=true)
+                @test Polyhedra.volume(ibz) ≈ Polyhedra.volume(bz)/48
             end
         end
 
