@@ -584,6 +584,31 @@ libraries = [CDDLib.Library()]
         @test_throws ArgumentError calc_spacegroup(creal_latvecs,atom_types,
             atom_pos,coords)
 
+        # Every atom must map onto an atom of the same type, not only the last
+        # one in the list. A simple cubic cell with three different atoms at
+        # general positions has only the identity, whatever the atom order.
+        real_latvecs=lt.genlat_CUB(1.0)
+        atom_pos=Array([0 0 0; 0.1 0.2 0.3; 0.5 0.5 0.5]')
+        for order in ([1,2,3],[1,3,2],[2,1,3])
+            (ftrans,ops)=calc_spacegroup(real_latvecs,[0,1,2][order],
+                atom_pos[:,order],"lattice")
+            @test length(ops) == 1
+            @test ops[1] ≈ one(ops[1])
+        end
+
+        # L1₀ CuAu written in the conventional cubic cell has the 16 point
+        # operations of 4/mmm, not the 48 of the cubic lattice.
+        atom_pos=Array([0 0 0; 0 0.5 0.5; 0.5 0 0.5; 0.5 0.5 0]')
+        # The third labeling puts the layers along another axis.
+        for types in ([0,0,1,1],[1,1,0,0],[0,1,1,0])
+            (ftrans,ops)=calc_spacegroup(real_latvecs,types,atom_pos,"lattice")
+            uops=[]
+            for op in ops
+                any(isapprox(op,u) for u in uops) || push!(uops,op)
+            end
+            @test length(uops) == 16
+        end
+
         # SC
         a=1
         real_latvecs=lt.genlat_CUB(a)

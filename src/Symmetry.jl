@@ -464,7 +464,7 @@ function calc_spacegroup(real_latvecs::AbstractMatrix{<:Real},
                 mapped = any([kindⱼ == atom_types[i] &&
                         isapprox(posⱼ,atom_pos[:,i]; rtol, atol) ?
                             true : false for i=1:numatoms])
-                if !mapped continue end
+                if !mapped break end
             end
             if mapped
                 push!(ops_spacegroup,op)
